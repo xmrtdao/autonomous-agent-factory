@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  lint:
+    name: Lint Solidity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: nightly
+      - name: Run Forge fmt
+        run: forge fmt --check
+      - name: Run Forge build
+        run: forge build
+      - name: Run Forge test
+        run: forge test -vv
+
+  slither:
+    name: Slither Static Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Slither
+        run: pip install slither-analyzer
+      - name: Run Slither
+        run: slither contracts/ --detect reentrancy,unchecked-low-level-calls,tx-origin,uninitialized-state-variable,shadowing-state-variable,shadowing-local-variable,shadowing-builtin,divide-before-multiply,unused-return,unprotected-ether-withdrawal,erc20-interface,erc20-indexed,suicidal,arbitrary-send-erc20,arbitrary-send-eth,weak-prng
+        continue-on-error: true
+
+  solhint:
+    name: Solhint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install solhint
+        run: npm install -g solhint
+      - name: Run solhint
+        run: solhint contracts/**/*.sol
+        continue-on-error: true
